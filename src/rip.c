@@ -112,6 +112,8 @@ int amount, aflag;
 	reg FILE *outf;
 	char *packend;
 
+	if (!rg_result(amount, aflag, monst))
+		mvaddstr(LINES - 2, 0, "Sorry, no record of this game could be written.");
 	signal(SIGINT, byebye);
 	signal(SIGQUIT, byebye);
 	if (aflag != WINNER) {
@@ -147,7 +149,7 @@ int amount, aflag;
 	if (author() || wizard)
 		if (strcmp(prbuf, "names") == 0)
 			prflags = 1;
-	read(fd, (char *) top_ten, sizeof(top_ten));
+	encread((char *) top_ten, sizeof(top_ten), fd);
 	/*
 	 * Insert it in list if need be
 	 */
@@ -173,9 +175,9 @@ int amount, aflag;
 		}
 	}
 	ignore();
-	lseek(fd, 0L, 0);
-	write(fd, (char *) top_ten, sizeof(top_ten));
-	close(fd);
+	fseek(outf, 0L, 0);
+	encwrite((char *) top_ten, sizeof(top_ten), outf);
+	fclose(outf);
 	signal(SIGINT, byebye);
 	signal(SIGQUIT, byebye);
 	clear();
@@ -197,7 +199,7 @@ int showname;
 
 	if ((fd = open(scorefile, O_RDONLY)) < 0)
 		return FALSE;
-	read(fd, (char *) top_ten, sizeof(top_ten));
+	encread((char *) top_ten, sizeof(top_ten), fd);
 	close(fd);
 	printf("Top Ten Adventurers:\nRank\tScore\tName\n");
 	for (scp = top_ten; scp < &top_ten[10]; scp++) {
@@ -249,7 +251,7 @@ addstr("Dungeons of Doom alive.  You journey home and sell all your loot at\n");
 
 	mvaddstr(LINES - 1, 0,spacemsg);
 	refresh();
-	wait_for(' ');
+	rg_space();
 	clear();
 	oldpurse = purse;
 	showpack(TRUE, NULL);
@@ -296,7 +298,7 @@ char *howso;
 			cnt = 1;
 			mvaddstr(LINES - 1, 0, morestr);
 			refresh();
-			wait_for(' ');
+			rg_space();
 			clear();
 		}
 	}

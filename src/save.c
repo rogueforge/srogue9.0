@@ -16,7 +16,7 @@
 #define srand48(seed)	srandom(seed)
 #endif
 
-EXTCHAR *sys_errlist[], version[];
+EXTCHAR *sys_errlist[], version[], encstr[];
 EXTCHAR *ctime();
 EXTINT errno;
 
@@ -36,10 +36,10 @@ ignore()
 }
 
 /*
- * save_game:
- *	Save the current game
+ * save_it:
+ *	Ask where to save the current game, and save it
  */
-save_game()
+save_it()
 {
 	reg FILE *savef;
 	reg int c;
@@ -49,7 +49,7 @@ save_game()
 	if (file_name[0] != NULL) {
 		msg("Save file (%s)? ", file_name);
 		do {
-			c = getchar();
+			c = readchar();
 			if(c == ESCAPE) {
 				msg("");
 				return FALSE;
@@ -66,6 +66,11 @@ save_game()
 		msg("");
 		return FALSE;
 	}
+	if (buf[0] == '~' && strlen(home) + strlen(buf) < LINLEN) {
+		strcpy(prbuf, buf[1] == '/' ? buf + 2 : buf + 1);
+		strcpy(buf, home);		/* a file in the home directory */
+		strcat(buf, prbuf);
+	}
 	strcpy(file_name, buf);
 gotfile:
 	c = dosave();		/* try to save this game */
@@ -76,10 +81,14 @@ gotfile:
 
 /*
  * auto_save:
- *	Automatically save a game
+ *	End the game on a hangup.  Only an S saves the game.
  */
 auto_save()
 {
+	ignore();
+	if (rg_playing())	/* a file being played back is cut short */
+		rg_refuse("Sorry, saved game was not played back.");
+	file_name[0] = NULL;	/* only an S saves the game */
 	dosave();		/* save this game */
 	byebye(1);		/* so long for now */
 }
@@ -92,6 +101,10 @@ game_err()
 {
 	int ok;
 
+	ignore();
+	if (rg_playing())	/* a file being played back is cut short */
+		rg_refuse("Sorry, saved game was not played back.");
+	file_name[0] = NULL;	/* only an S saves the game */
 	ok = dosave();			/* try to save this game */
 	clear();
 	refresh();
@@ -145,6 +158,7 @@ FILE *savef;
 {
 	reg int fnum;
 
+#ifdef notdef
 	/*
 	 * force allocation of the buffer now so that inodes, etc
 	 * can be checked when restoring saved games.
@@ -155,6 +169,10 @@ FILE *savef;
 	lseek(fnum, 0L, 0);
 	write(fnum, version, (unsigned int) (sbrk(0) - version));
 	close(fnum);
+#else
+	rg_save(savef);
+	fclose(savef);
+#endif
 	signal(SIGINT, byebye);
 	signal(SIGQUIT, byebye);
 	wclear(cw);
@@ -180,7 +198,7 @@ char *file, **envp;
 	}
 
 	fflush(stdout);
-	read(inf, buf, strlen(version) + 1);
+	encread(buf, strlen(version) + 1, inf);
 
 	if (strcmp(buf, version) != 0) {
 		printf("Sorry, saved game version is out of date.\n");
@@ -189,8 +207,11 @@ char *file, **envp;
 
 	fstat(inf, &sbuf2);
 	fflush(stdout);
-	brk(version + sbuf2.st_size);
 	lseek(inf, 0L, 0);
+	if (!rg_load(inf, (long) sbuf2.st_size))
+		return FALSE;
+#ifdef notdef
+	brk(version + sbuf2.st_size);
 	read(inf, version, (unsigned int) sbuf2.st_size);
 
 	/*
@@ -207,16 +228,19 @@ char *file, **envp;
 
 	mpos = 0;
 	mvwprintw(cw, 0, 0, "%s: %s", file, ctime(&sbuf2.st_mtime));
+#endif
 
 	/* defeat multiple restarting from the same place */
 
-	if (!wizard)
+	if (!wizard && !rg_checking())
 	{
-		if (sbuf2.st_nlink != 1)
+		if (sbuf2.st_nlink != 1 || (lstat(file, &sbuf) >= 0
+		  && (sbuf.st_mode & S_IFMT) == S_IFLNK))
 		{
 			printf("Cannot restore from a linked file\n");
 			return FALSE;
 		}
+#ifdef notdef
 		else
 		{
 			while((pid = fork()) < 0)
@@ -242,6 +266,7 @@ char *file, **envp;
 				}
 			}
 		}
+#endif
 	}
 	environ = envp;
 /*
@@ -267,8 +292,63 @@ char *file, **envp;
 */
 
 	strcpy(file_name, file);
+#ifdef notdef
 	setup();
 	restscr(cw);
 	srand48(getpid());
 	playit();
+#endif
+	return rg_play(file, inf, sbuf2.st_mtime);
+}
+
+/*
+ * encwrite:
+ *	Perform an encrypted write
+ */
+encwrite(start, size, outf)
+reg char *start;
+unsigned int size;
+reg FILE *outf;
+{
+	reg char *ep;
+
+	ep = encstr;
+
+	while (size--) {
+		putc(*start++ ^ *ep++, outf);
+		if (*ep == '\0')
+			ep = encstr;
+	}
+}
+
+/*
+ * encread:
+ *	Perform an encrypted read
+ */
+encread(start, size, inf)
+reg char *start;
+unsigned int size;
+reg int inf;
+{
+	reg char *ep, *buff;
+	reg int rdsiz;
+	reg unsigned int siz;
+
+	buff = start;
+	for (siz = size; siz > 0;) {
+		rdsiz = read(inf, buff, (siz > 16384 ? 16384 : siz));
+		if (rdsiz == -1 || rdsiz == 0)
+			return rdsiz;
+		siz -= rdsiz;
+		buff += rdsiz;
+	}
+
+	ep = encstr;
+	siz = size;
+	while (siz--) {
+		*start++ ^= *ep++;
+		if (*ep == '\0')
+			ep = encstr;
+	}
+	return size;
 }

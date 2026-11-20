@@ -111,11 +111,12 @@ char **envp;
 		strcpy(fruit, "juicy-fruit");
 
 	if (argc == 2)
-		if(!restore(argv[1], envp)) /* NOTE: NEVER RETURNS */
+		if(!restore(argv[1], envp)) /* NOTE: NOW RETURNS */
 			exit(1);
 
-	dnum = (wizard && getenv("SEED") != NULL ?
-		atoi(getenv("SEED")) : lowtime + getpid());
+	if (!rg_playing())		/* or the dungeon of the saved game */
+		dnum = (wizard && getenv("SEED") != NULL ?
+			atoi(getenv("SEED")) : lowtime + getpid());
 
 	if(wizard)
 		printf("Hello %s, welcome to dungeon #%d", whoami, dnum);
@@ -266,6 +267,8 @@ char *s;
 byebye(how)
 int how;
 {
+	if (rg_playing())	/* a file being played back is cut short */
+		rg_refuse("Sorry, saved game was not played back.");
 	if (!isendwin())
 		endwin();
 
@@ -351,7 +354,7 @@ playit()
 
 	/* parse environment declaration of options */
 
-	if ((opts = getenv("ROGUEOPTS")) != NULL)
+	if (!rg_playing() && (opts = getenv("ROGUEOPTS")) != NULL)
 		parse_opts(opts);
 
 	player.t_oldpos = hero;

@@ -340,10 +340,10 @@ passwd()
 	msg(wizstr);
 	mpos = 0;
 	sp = buf;
-	while ((c = getchar()) != '\n' && c != '\r' && c != ESCAPE)
-	if (c == killchar())
+	while ((c = readchar()) != '\n' && c != '\r' && c != ESCAPE)
+	if (c == killchar() || c == CTRL('U'))
 		sp = buf;
-	else if (c == erasechar() && sp > buf)
+	else if ((c == erasechar() || c == '\b' || c == 0177) && sp > buf)
 		sp--;
 	else
 		*sp++ = c;

@@ -110,7 +110,7 @@ WINDOW *awin;
 		}
 		if (c == -1)
 			continue;
-		else if(c == erasechar())	{	/* process erase char */
+		else if(c == erasechar() || c == '\b' || c == 0177) {	/* erase */
 			if (sp > buf) {
 				reg int i;
 	
@@ -120,7 +120,7 @@ WINDOW *awin;
 			}
 			continue;
 		}
-		else if (c == killchar()) {   /* process kill character */
+		else if (c == killchar() || c == CTRL('U')) {   /* kill the line */
 			sp = buf;
 			wmove(awin, oy, ox);
 			continue;
@@ -128,19 +128,20 @@ WINDOW *awin;
 		else if (sp == buf) {
 			if (c == CTRLB)			/* CTRL - B */
 				break;
-			if (c == '~') {
-				strcpy(buf, home);
-				waddstr(awin, home);
-				sp += strlen(home);
-				continue;
-			}
 		}
 		*sp++ = c;
 		waddstr(awin, unctrl(c));
 	}
 	*sp = NULL;
 	if (sp > buf)	/* only change option if something was typed */
-		strucpy(opt, buf, strlen(buf));
+		if (opt == file_name && buf[0] == '~'
+		  && strlen(home) + strlen(buf) < LINLEN) {
+			strcpy(prbuf, buf[1] == '/' ? buf + 2 : buf + 1);
+			strcpy(opt, home);		/* a file in the home directory */
+			strcat(opt, prbuf);
+		}
+		else
+			strucpy(opt, buf, strlen(buf));
 	wmove(awin, oy, ox);
 	waddstr(awin, opt);
 	waddstr(awin, "\n\r");

@@ -95,6 +95,7 @@ int size;
 		sprintf(prbuf,"Rogue ran out of memory (%ld).",(long) sbrk(0));
 		fatal(prbuf);
 	}
+	memset(space, 0, size);	/* the same in a game played back */
 	total++;
 	return space;
 }
