@@ -114,11 +114,21 @@ char **envp;
 		if(!restore(argv[1], envp)) /* NOTE: NOW RETURNS */
 			exit(1);
 
-	if (!rg_playing())		/* or the dungeon of the saved game */
-		dnum = (wizard && getenv("SEED") != NULL ?
-			atoi(getenv("SEED")) : lowtime + getpid());
+	env = getenv("SEED");
 
-	if(wizard)
+	if (env)
+		seed = atoi(env);
+	else
+		seed = 0;
+
+	if (rg_playing())
+		;			/* the dungeon of the saved game */
+	else if (seed > 0)
+		dnum = seed;
+	else
+		dnum = lowtime + getpid();
+
+	if(wizard || env)
 		printf("Hello %s, welcome to dungeon #%d", whoami, dnum);
 	else
 		printf("Hello %s, One moment while I open the door to the dungeon...",
