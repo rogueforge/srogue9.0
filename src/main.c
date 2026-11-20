@@ -308,7 +308,11 @@ int number, sides;
 setup()
 {
 	signal(SIGHUP, auto_save);
+#ifdef notdef
 	signal(SIGINT, auto_save);
+#else
+	signal(SIGINT, SIG_IGN);
+#endif
 	signal(SIGQUIT,  byebye);
 	signal(SIGILL, game_err);
 	signal(SIGTRAP, game_err);
