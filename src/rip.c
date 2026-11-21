@@ -194,6 +194,7 @@ int amount, aflag;
 		encwrite((char *) top_ten, sizeof(top_ten), outf);
 		fflush(outf);
 	}
+	rel_sc();
 	signal(SIGINT, byebye);
 	signal(SIGQUIT, byebye);
 	clear();
@@ -208,6 +209,18 @@ int amount, aflag;
 }
 
 /*
+ * rel_sc:
+ *	Let go of the lock on the score file.
+ */
+rel_sc()
+{
+	static struct flock fl;
+
+	fl.l_type = F_UNLCK;
+	fcntl(scorefd, F_SETLK, &fl);
+}
+
+/*
  * hold_sc:
  *	Lock the score file.  The lock goes when the file is closed.
  *	Return TRUE if the file could be locked.
@@ -218,6 +231,7 @@ hold_sc()
 	static struct flock fl;
 
 	fl.l_type = F_WRLCK;
+	fl.l_whence = SEEK_SET;
 	for (cnt = 0; fcntl(scorefd, F_SETLK, &fl) < 0; cnt++) {
 		if (cnt == 10)
 			return FALSE;
