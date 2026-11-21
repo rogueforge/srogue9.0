@@ -111,6 +111,7 @@ int amount, aflag;
 	reg int i, fd, prflags = 0;
 	reg FILE *outf;
 	char *packend;
+	bool locked = TRUE;
 
 	if (!rg_result(amount, aflag, monst))
 		mvaddstr(LINES - 2, 0, "Sorry, no record of this game could be written.");
@@ -151,11 +152,13 @@ int amount, aflag;
 	if (author() || wizard)
 		if (strcmp(prbuf, "names") == 0)
 			prflags = 1;
+	if (!waswizard)
+		locked = hold_sc();
 	encread((char *) top_ten, sizeof(top_ten), fd);
 	/*
 	 * Insert it in list if need be
 	 */
-	if (!waswizard) {
+	if (!waswizard && locked) {
 		for (scp = top_ten; scp < &top_ten[10]; scp++)
 			if (amount > scp->sc_score)
 				break;
@@ -177,9 +180,11 @@ int amount, aflag;
 		}
 	}
 	ignore();
-	fseek(outf, 0L, 0);
-	encwrite((char *) top_ten, sizeof(top_ten), outf);
-	fflush(outf);
+	if (!waswizard && locked) {
+		fseek(outf, 0L, 0);
+		encwrite((char *) top_ten, sizeof(top_ten), outf);
+		fflush(outf);
+	}
 	signal(SIGINT, byebye);
 	signal(SIGQUIT, byebye);
 	clear();
@@ -188,7 +193,28 @@ int amount, aflag;
 #ifdef SIGTSTP
 	signal(SIGTSTP, SIG_DFL);
 #endif
+	if (!locked)
+		printf("The score file was kept locked, and this score is not in it.\n");
 	showtop(prflags);		/* print top ten list */
+}
+
+/*
+ * hold_sc:
+ *	Lock the score file.  The lock goes when the file is closed.
+ *	Return TRUE if the file could be locked.
+ */
+hold_sc()
+{
+	reg int cnt;
+	static struct flock fl;
+
+	fl.l_type = F_WRLCK;
+	for (cnt = 0; fcntl(scorefd, F_SETLK, &fl) < 0; cnt++) {
+		if (cnt == 10)
+			return FALSE;
+		sleep(1);
+	}
+	return TRUE;
 }
 
 /*
