@@ -9,6 +9,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <signal.h>
+#include <fcntl.h>
 #include "rogue.h"
 #include "rogue.ext"
 
@@ -133,6 +134,7 @@ game_err()
 dosave()
 {
 	FILE *savef;
+	int fd;
 
 	ignore();
 	setuid(playuid);
@@ -140,7 +142,10 @@ dosave()
 	umask(022);
 
 	if (file_name[0] != NULL) {
-		if ((savef = fopen(file_name,"w")) != NULL)
+		if (stat(file_name, &sbuf) >= 0 && (sbuf.st_mode & S_IFMT) == S_IFREG)
+			unlink(file_name);
+		if ((fd = open(file_name, O_WRONLY|O_CREAT|O_EXCL, 0400)) >= 0
+		  && (savef = fdopen(fd, "w")) != NULL)
 		{
 			save_file(savef);
 			return TRUE;
