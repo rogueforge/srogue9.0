@@ -147,8 +147,9 @@ dosave()
 		if ((fd = open(file_name, O_WRONLY|O_CREAT|O_EXCL, 0400)) >= 0
 		  && (savef = fdopen(fd, "w")) != NULL)
 		{
-			save_file(savef);
-			return TRUE;
+			if (save_file(savef))
+				return TRUE;
+			unlink(file_name);
 		}
 	}
 	return FALSE;
@@ -161,7 +162,7 @@ dosave()
 save_file(savef)
 FILE *savef;
 {
-	reg int fnum;
+	reg int fnum, ok;
 
 #ifdef notdef
 	/*
@@ -175,13 +176,17 @@ FILE *savef;
 	write(fnum, version, (unsigned int) (sbrk(0) - version));
 	close(fnum);
 #else
-	rg_save(savef);
-	fclose(savef);
+	ok = rg_save(savef);
+	if (fclose(savef) != 0)
+		ok = FALSE;
 #endif
 	signal(SIGINT, byebye);
 	signal(SIGQUIT, byebye);
-	wclear(cw);
-	draw(cw);
+	if (ok) {
+		wclear(cw);
+		draw(cw);
+	}
+	return ok;
 }
 
 /*
