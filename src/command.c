@@ -7,6 +7,7 @@
 
 #include <ctype.h>
 #include <signal.h>
+#include <errno.h>
 #include "rogue.h"
 #include "rogue.ext"
 
@@ -642,7 +643,7 @@ shell()
 	else {
 		signal(SIGINT, SIG_IGN);
 		signal(SIGQUIT, SIG_IGN);
-		while (wait(&ret_status) != pid)
+		while (wait(&ret_status) != pid && errno != ECHILD)
 			continue;
 #ifdef notdef
 		signal(SIGINT, quit);
