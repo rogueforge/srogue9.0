@@ -51,7 +51,8 @@ char **envp;
 
 	/* check for print-score option */
 
-	strcpy(scorefile, SCOREFILE);
+	if (strlen(SCOREFILE) < LINLEN)
+		strcpy(scorefile, SCOREFILE);
 
 	if(argc >= 2 && strcmp(argv[1], "-s") == 0)
 	{
@@ -83,14 +84,24 @@ char **envp;
 	/* get home and options from environment */
 
 	if ((env = getenv("HOME")) != NULL)
-		strcpy(home, env);
+		strncpy(home, env, LINLEN);
 	else if ((pw = getpwuid(playuid)) != NULL)
-		strcpy(home, pw->pw_dir);
+		strncpy(home, pw->pw_dir, LINLEN);
 	else
 		home[0] = NULL;
 
-	strcat(home, "/");
-	strcpy(file_name, home);
+	/*
+	 * A home directory too long to hold with its slash is taken as
+	 * none: cut short, it would name another
+	 */
+	if (home[LINLEN - 2] != NULL)
+		home[0] = NULL;
+	else
+		strcat(home, "/");
+	if (strlen(home) + sizeof ".rogue.save" <= LINLEN)
+		strcpy(file_name, home);
+	else
+		file_name[0] = NULL;	/* no room for the home directory */
 	strcat(file_name, ".rogue.save");
 
 	if ((env = getenv("ROGUEOPTS")) != NULL)

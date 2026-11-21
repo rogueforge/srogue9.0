@@ -291,7 +291,8 @@ char *file, **envp;
 		setterm(Def_term);
 */
 
-	strcpy(file_name, file);
+	if (strlen(file) < LINLEN)
+		strcpy(file_name, file);
 #ifdef notdef
 	setup();
 	restscr(cw);
