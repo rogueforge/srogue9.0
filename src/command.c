@@ -631,6 +631,7 @@ shell()
 	while((pid = fork()) < 0)
 		sleep(1);
 	if (pid == 0) {
+		close(scorefd);
 		setuid(playuid);	/* Set back to original user */
 		setgid(playgid);
 		signal(SIGINT, SIG_DFL);
