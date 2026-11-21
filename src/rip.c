@@ -10,6 +10,7 @@
 #include <sys/types.h>
 #include <pwd.h>
 #include <fcntl.h>
+#include <sys/resource.h>
 #include "rogue.h"
 #include "rogue.ext"
 
@@ -112,6 +113,7 @@ int amount, aflag;
 	reg FILE *outf;
 	char *packend;
 	bool locked = TRUE;
+	struct rlimit lim;
 
 	if (!rg_result(amount, aflag, monst))
 		mvaddstr(LINES - 2, 0, "Sorry, no record of this game could be written.");
@@ -180,7 +182,8 @@ int amount, aflag;
 		}
 	}
 	ignore();
-	if (!waswizard && locked) {
+	if (!waswizard && locked
+	  && !(getrlimit(RLIMIT_FSIZE, &lim) == 0 && lim.rlim_cur < sizeof top_ten)) {
 		fseek(outf, 0L, 0);
 		encwrite((char *) top_ten, sizeof(top_ten), outf);
 		fflush(outf);
