@@ -177,13 +177,14 @@ char *str;
 		for (op = optlist; op < &optlist[NUM_OPTS]; op++) {
 			if (len > 0 && EQSTR(str, op->o_name, len)) {
 				reg char *start;
+				char value[LINLEN];
 	
-				for (str = *sp ? sp + 1 : sp; *str == '='; str++)
+				for (str = sp; *str == '='; str++)
 					continue;
-				for (sp = *str ? str + 1 : str; *sp && *sp != ','; sp++)
+				for (sp = str; *sp && *sp != ','; sp++)
 					continue;
 				start = (char *) op->o_opt;
-				strucpy(start, str, sp - str);
+				strucpy(value, str, sp - str);
 				/*
 				 * A ~ is the home directory where the two fit together
 				 */
@@ -193,11 +194,15 @@ char *str;
 					for (str++; str < sp && *str == '/'; str++)
 						continue;
 					strucpy(rest, str, sp - str);
-					if (strlen(home) + strlen(rest) < LINLEN) {
-						strcpy(start, home);
-						strcat(start, rest);
+					if (rest[0] == '\0')
+						value[0] = '\0';
+					else if (strlen(home) + strlen(rest) < LINLEN) {
+						strcpy(value, home);
+						strcat(value, rest);
 					}
 				}
+				if (value[0] != '\0')
+					strcpy(start, value);
 			}
 		}
 		/*
