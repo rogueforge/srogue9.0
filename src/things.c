@@ -297,6 +297,8 @@ struct object *op;
 		cur_weapon = NULL;
 	else if (op == cur_armor) {
 		waste_time();
+		if (op != cur_armor)	/* stolen while he took it off */
+			return FALSE;
 		cur_armor = NULL;
 	}
 	else if (op == cur_ring[LEFT] || op == cur_ring[RIGHT])
