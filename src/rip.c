@@ -294,8 +294,8 @@ int showname;
 
 /*
  * endwait:
- *	A hangup or a terminate under the winner's screens ends the
- *	wait there
+ *	A hangup, a terminate or a quit under the winner's screens
+ *	ends the wait there
  */
 int endsig;
 
@@ -337,6 +337,7 @@ addstr("a great profit and are admitted to the fighters guild.\n");
 	sa.sa_flags = 0;
 	sigaction(SIGHUP, &sa, (struct sigaction *) NULL);
 	sigaction(SIGTERM, &sa, (struct sigaction *) NULL);
+	sigaction(SIGQUIT, &sa, (struct sigaction *) NULL);
 	rg_space();
 	clear();
 	oldpurse = purse;
