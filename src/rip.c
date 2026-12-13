@@ -293,11 +293,27 @@ int showname;
 }
 
 /*
+ * endwait:
+ *	A hangup or a terminate under the winner's screens ends the
+ *	wait there
+ */
+int endsig;
+
+static
+endwait(sig)
+int sig;
+{
+	endsig = sig;
+}
+
+/*
  * total_winner:
  *	The hero made it back out alive
  */
 total_winner()
 {
+	struct sigaction sa;
+
 	clear();
 addstr("                                                               \n");
 addstr("  @   @               @   @           @          @@@  @     @  \n");
@@ -316,10 +332,19 @@ addstr("a great profit and are admitted to the fighters guild.\n");
 
 	mvaddstr(LINES - 1, 0,spacemsg);
 	refresh();
+	sa.sa_handler = endwait;
+	sigemptyset(&sa.sa_mask);
+	sa.sa_flags = 0;
+	sigaction(SIGHUP, &sa, (struct sigaction *) NULL);
+	sigaction(SIGTERM, &sa, (struct sigaction *) NULL);
 	rg_space();
 	clear();
 	oldpurse = purse;
 	showpack(TRUE, NULL);
+	if (endsig != 0) {		/* no one is there to press return */
+		close(0);
+		open("/dev/null", O_RDONLY);
+	}
 	score(purse, WINNER, 0);
 	endwin();
 	byebye(0);
