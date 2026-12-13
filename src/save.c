@@ -85,7 +85,8 @@ gotfile:
 
 /*
  * auto_save:
- *	End the game on a hangup.  Only an S saves the game.
+ *	End the game on a hangup, a terminate or a broken pipe.
+ *	Only an S saves the game.
  */
 auto_save()
 {

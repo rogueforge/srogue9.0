@@ -386,8 +386,8 @@ setup()
 	signal(SIGBUS, game_err);
 	signal(SIGSEGV, game_err);
 	signal(SIGSYS, game_err);
-	signal(SIGPIPE, game_err);
-	signal(SIGTERM, game_err);
+	signal(SIGPIPE, auto_save);
+	signal(SIGTERM, auto_save);
 	sprintf(prbuf, "%d", LINES);
 	setenv("LINES", prbuf, 1);
 	sprintf(prbuf, "%d", COLS);
