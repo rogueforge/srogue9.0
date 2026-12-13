@@ -114,6 +114,7 @@ int amount, aflag;
 	char *packend;
 	bool locked = TRUE;
 	struct rlimit lim;
+	char *why = "was kept locked";
 
 	if (!rg_result(amount, aflag, monst))
 		mvaddstr(LINES - 2, 0, "Sorry, no record of this game could be written.");
@@ -156,6 +157,10 @@ int amount, aflag;
 	if (!waswizard)
 		locked = hold_sc();
 	i = encread((char *) top_ten, sizeof(top_ten), fd);
+	if (i < 0 && locked) {		/* a table not read is not written */
+		locked = FALSE;
+		why = "could not be read";
+	}
 	for (scp = sc2 = top_ten; scp < &top_ten[10]; scp++)
 		if ((char *) (scp + 1) - (char *) top_ten <= i && scp->sc_score != 0
 		  && scp->sc_flags >= 0 && scp->sc_flags <= 2)
@@ -203,7 +208,8 @@ int amount, aflag;
 	signal(SIGTSTP, SIG_DFL);
 #endif
 	if (!locked)
-		printf("The score file was kept locked, and this score is not in it.\n");
+		printf("The score file %s, and %s.\n", why,
+		  waswizard ? "is left as it is" : "this score is not in it");
 	showtop(prflags);		/* print top ten list */
 }
 
