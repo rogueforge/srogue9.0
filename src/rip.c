@@ -280,7 +280,10 @@ int showname;
 	if ((fd = scorefd) < 0)
 		return FALSE;
 	lseek(fd, 0L, 0);
-	encread((char *) top_ten, sizeof(top_ten), fd);
+	i = encread((char *) top_ten, sizeof(top_ten), fd);
+	for (scp = top_ten; scp < &top_ten[10]; scp++)
+		if ((char *) (scp + 1) - (char *) top_ten > i)
+			scp->sc_score = 0;	/* not read whole */
 	printf("Top Ten Adventurers:\nRank\tScore\tName\n");
 	for (scp = top_ten; scp < &top_ten[10]; scp++) {
 		if (scp->sc_score > 0
