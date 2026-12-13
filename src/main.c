@@ -8,6 +8,7 @@
 
 #include <stdio.h>
 #include <signal.h>
+#include <fcntl.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <pwd.h>
@@ -299,7 +300,8 @@ open_score()
 	if (lstat(scorefile, &sbuf) < 0 || (sbuf.st_mode & S_IFMT) != S_IFREG
 	  || sbuf.st_nlink != 1)
 		scorefd = -1;
-	else if ((scorefd = open(scorefile, 2)) >= 0 && (fstat(scorefd, &sbuf2) < 0
+	else if ((scorefd = open(scorefile, O_RDWR|O_NONBLOCK)) >= 0
+	  && (fstat(scorefd, &sbuf2) < 0
 	  || sbuf2.st_dev != sbuf.st_dev || sbuf2.st_ino != sbuf.st_ino)) {
 		close(scorefd);
 		scorefd = -1;
