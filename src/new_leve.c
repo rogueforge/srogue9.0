@@ -19,6 +19,7 @@ int ltype;
 	register char ch;
 	struct coord traploc;
 	struct room *rp;
+	struct linked_list *item;
 
 	if (pl_on(ISHELD))		/* nothing holds him on the new level */
 		unhold('F');
@@ -32,6 +33,8 @@ int ltype;
 	isfight = FALSE;
 	levtype = ltype;
 
+	for (item = mlist; item != NULL; item = next(item))
+		free_list((THINGPTR(item))->t_pack);
 	free_list(mlist);			/* free monster list */
 
 	if (levtype == POSTLEV)

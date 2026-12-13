@@ -614,6 +614,7 @@ struct linked_list *item;
 	else
 		what = (THINGPTR(item))->t_oldch;	/* normal char */
 	mvwaddch(cw, mp->y, mp->x, what);
+	free_list((THINGPTR(item))->t_pack);
 	detach(mlist, item);
 	discard(item);
 }
@@ -689,6 +690,7 @@ bool pr;
 	}
 	pitem = tp->t_pack;
 	itspack = tp->t_pack;
+	tp->t_pack = NULL;		/* it is dropped below */
 	remove_mon(&here, item);
 	while (pitem != NULL) {
 		nexti = next(pitem);
