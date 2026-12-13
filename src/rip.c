@@ -101,26 +101,18 @@ char *reason[] = {
 int oldpurse;
 
 /*
- * score:
- *	Figure score and post it.
+ * go_on:
+ *	Wait for the player under the last screens of the game: the
+ *	tombstone or the quit and then the pack, and, if leave is set,
+ *	for return once more.  Says whether the names were asked for.
  */
-score(amount, aflag, monst)
-char monst;
-int amount, aflag;
+static
+go_on(aflag, leave)
+int aflag;
+bool leave;
 {
-	reg struct sc_ent *scp, *sc2;
-	reg int i, fd, prflags = 0;
-	reg FILE *outf;
 	char *packend;
-	bool locked = TRUE;
-	struct rlimit lim;
-	char *why = "was kept locked";
 
-	if (!rg_result(amount, aflag, monst))
-		mvaddstr(LINES - 2, 0, "Sorry, no record of this game could be written.");
-	signal(SIGHUP, SIG_IGN);
-	signal(SIGINT, byebye);
-	signal(SIGQUIT, byebye);
 	if (aflag != WINNER) {
 		if (aflag == CHICKEN)
 			packend = "when you chickened out";
@@ -132,11 +124,42 @@ int amount, aflag;
 		oldpurse = purse;
 		showpack(FALSE, packend);
 	}
+	if (!leave)
+		return FALSE;
+	mvaddstr(LINES - 1, 0, retstr);
+	refresh();
+	getnstr(prbuf, LINLEN - 1);
+	return (author() || wizard) && strcmp(prbuf, "names") == 0;
+}
+
+/*
+ * score:
+ *	Figure score and post it.
+ */
+score(amount, aflag, monst)
+char monst;
+int amount, aflag;
+{
+	reg struct sc_ent *scp, *sc2;
+	reg int i, fd, prflags = 0;
+	reg FILE *outf;
+	bool locked = TRUE;
+	struct rlimit lim;
+	char *why = "was kept locked";
+	sigset_t set, oset;
+
+	if (!rg_result(amount, aflag, monst))
+		mvaddstr(LINES - 2, 0, "Sorry, no record of this game could be written.");
+	signal(SIGHUP, SIG_IGN);
+	signal(SIGINT, byebye);
+	signal(SIGQUIT, byebye);
 	/*
 	 * Open file and read list
 	 */
-	if ((fd = scorefd) < 0 || (outf = fdopen(fd, "w")) == NULL)
+	if ((fd = scorefd) < 0 || (outf = fdopen(fd, "w")) == NULL) {
+		go_on(aflag, FALSE);
 		return;
+	}
 	lseek(fd, 0L, 0);
 	for (scp = top_ten; scp < &top_ten[10]; scp++) {
 		scp->sc_score = 0;
@@ -148,12 +171,6 @@ int amount, aflag;
 		scp->sc_uid = rnd(255);
 		scp->sc_date = rnd(255);
 	}
-	mvaddstr(LINES - 1, 0, retstr);
-	refresh();
-	getnstr(prbuf, LINLEN - 1);
-	if (author() || wizard)
-		if (strcmp(prbuf, "names") == 0)
-			prflags = 1;
 	if (!waswizard)
 		locked = hold_sc();
 	i = encread((char *) top_ten, sizeof(top_ten), fd);
@@ -191,7 +208,8 @@ int amount, aflag;
 				time(&scp->sc_date);
 		}
 	}
-	ignore();
+	sigfillset(&set);		/* hold every signal back meanwhile */
+	sigprocmask(SIG_BLOCK, &set, &oset);
 	if (!waswizard && locked
 	  && !(getrlimit(RLIMIT_FSIZE, &lim) == 0 && lim.rlim_cur < sizeof top_ten)) {
 		fseek(outf, 0L, 0);
@@ -201,6 +219,9 @@ int amount, aflag;
 	rel_sc();
 	signal(SIGINT, byebye);
 	signal(SIGQUIT, byebye);
+	signal(SIGTERM, byebye);
+	sigprocmask(SIG_SETMASK, &oset, (sigset_t *) NULL);
+	prflags = go_on(aflag, TRUE);	/* the table is written: wait now */
 	clear();
 	refresh();
 	endwin();
