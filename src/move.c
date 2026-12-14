@@ -63,7 +63,7 @@ int dy, dx;
 	 * Check if he tried to move off the screen or make
 	 *  an illegal diagonal move, and stop him if he did.
 	 */
-	if (!cordok(nh.y, nh.x) ||
+	if (!cordok(nh.y, nh.x) || nh.y < 1 || nh.y > LINES - 3 ||
 	  (pl_off(ISETHER) && !diag_ok(&hero, &nh))) {
 		after = running = FALSE;
 		return;
