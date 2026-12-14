@@ -151,12 +151,14 @@ int amount, aflag;
 	if (!rg_result(amount, aflag, monst))
 		mvaddstr(LINES - 2, 0, "Sorry, no record of this game could be written.");
 	signal(SIGHUP, SIG_IGN);
-	signal(SIGINT, byebye);
-	signal(SIGQUIT, byebye);
+	signal(SIGINT, SIG_IGN);	/* not until the table is written */
+	signal(SIGQUIT, SIG_IGN);
 	/*
 	 * Open file and read list
 	 */
 	if ((fd = scorefd) < 0 || (outf = fdopen(fd, "w")) == NULL) {
+		signal(SIGINT, byebye);
+		signal(SIGQUIT, byebye);
 		go_on(aflag, FALSE);
 		return;
 	}
