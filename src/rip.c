@@ -148,6 +148,10 @@ int amount, aflag;
 	char *why = "was kept locked";
 	sigset_t set, oset;
 
+	sigemptyset(&set);		/* not until the table is written */
+	sigaddset(&set, SIGHUP);
+	sigaddset(&set, SIGTERM);
+	sigprocmask(SIG_BLOCK, &set, &oset);
 	if (!rg_result(amount, aflag, monst))
 		mvaddstr(LINES - 2, 0, "Sorry, no record of this game could be written.");
 	signal(SIGHUP, SIG_IGN);
@@ -159,6 +163,7 @@ int amount, aflag;
 	if ((fd = scorefd) < 0 || (outf = fdopen(fd, "w")) == NULL) {
 		signal(SIGINT, byebye);
 		signal(SIGQUIT, byebye);
+		sigprocmask(SIG_SETMASK, &oset, (sigset_t *) NULL);
 		go_on(aflag, FALSE);
 		return;
 	}
@@ -211,7 +216,7 @@ int amount, aflag;
 		}
 	}
 	sigfillset(&set);		/* hold every signal back meanwhile */
-	sigprocmask(SIG_BLOCK, &set, &oset);
+	sigprocmask(SIG_BLOCK, &set, (sigset_t *) NULL);
 	if (!waswizard && locked
 	  && !(getrlimit(RLIMIT_FSIZE, &lim) == 0 && lim.rlim_cur < sizeof top_ten)) {
 		fseek(outf, 0L, 0);
