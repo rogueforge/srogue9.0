@@ -219,7 +219,10 @@ bool gotdir;
 			tp = THINGPTR(item);
 			omonst = tp->t_indx;
 			if (wh == WS_POLYM && !curse) {
+				struct linked_list *pitem;
+
 				oldch = tp->t_oldch;
+				pitem = tp->t_pack;		/* it keeps what it carried */
 				detach(mlist, item);
 				discard(item);
 				delta.y = y;
@@ -227,6 +230,7 @@ bool gotdir;
 				monster = rnd_mon(FALSE, TRUE);
 				item = new_monster(monster, &delta, FALSE);
 				tp = THINGPTR(item);
+				tp->t_pack = pitem;
 				if (!(tp->t_flags & ISRUN))
 					runto(&delta, &hero);
 				if (isalpha(mvwinch(cw, y, x)))
